@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktivní průvodce výběrem plechové střechy pro SVJ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Slate Blue -->
+    <!-- Application Structure Plan: A single-page application designed as an interactive dashboard. The structure prioritizes user decision-making over mirroring the linear report format. It uses a tabbed navigation system ('Přehled & Srovnání', 'Detailní Analýza', 'Klíčové Faktory', 'Doporučení') to guide the user. The main dashboard provides at-a-glance visual comparisons of cost and lifespan. Users can then drill down into detailed analyses of each roofing type, explore critical secondary factors, and finally review tailored recommendations. This task-oriented flow allows users to compare options based on their priorities (cost, longevity) and access deeper information as needed, facilitating a more intuitive and effective decision process. -->
+    <!-- Visualization & Content Choices: The core of the application is a comparative dashboard. Report Info: Cost data -> Goal: Compare total investment -> Viz: Stacked Bar Chart (Chart.js) -> Interaction: Hover to see cost breakdown (material, substrate, labor), click to filter details. Report Info: Lifespan data -> Goal: Compare long-term value -> Viz: Horizontal Bar Chart (Chart.js) -> Interaction: Visually reinforces longevity differences. Report Info: Pros/Cons -> Goal: Organize detailed arguments -> Presentation: Card-based layout with clear icons -> Interaction: Easy scanning and comparison. Report Info: Recommendations -> Goal: Guide final decision -> Presentation: Thematic cards for different priorities (Value, Premium, Budget). This structure uses interactive charts and structured HTML/CSS to make complex data easily digestible. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #333;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 45vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #4a5568;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Průvodce výběrem plechové střechy</h1>
+            <p class="text-lg text-gray-600">Interaktivní nástroj pro rozhodování vašeho SVJ</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
+            <button data-target="srovnani" class="nav-button active text-sm sm:text-base font-medium py-2 px-4 rounded-full bg-white text-gray-700 hover:bg-gray-100">📊 Přehled & Srovnání</button>
+            <button data-target="analyza" class="nav-button text-sm sm:text-base font-medium py-2 px-4 rounded-full bg-white text-gray-700 hover:bg-gray-100">🔍 Detailní Analýza</button>
+            <button data-target="faktory" class="nav-button text-sm sm:text-base font-medium py-2 px-4 rounded-full bg-white text-gray-700 hover:bg-gray-100">💡 Klíčové Faktory</button>
+            <button data-target="doporuceni" class="nav-button text-sm sm:text-base font-medium py-2 px-4 rounded-full bg-white text-gray-700 hover:bg-gray-100">🏆 Doporučení</button>
+        </nav>
+
+        <main>
+            <section id="srovnani" class="content-section active">
+                <div class="bg-white p-6 rounded-2xl card-shadow mb-8">
+                    <h2 class="text-2xl font-semibold text-center mb-1 text-gray-800">Finanční srovnání</h2>
+                    <p class="text-center text-gray-500 mb-6">Odhadované celkové náklady na 1 m² kompletní střechy (ocelová varianta s PUR úpravou).</p>
+                    <div class="chart-container">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl card-shadow">
+                    <h2 class="text-2xl font-semibold text-center mb-1 text-gray-800">Životnost a údržba</h2>
+                    <p class="text-center text-gray-500 mb-6">Porovnání očekávané životnosti a náročnosti údržby.</p>
+                     <div class="chart-container">
+                        <canvas id="lifespanChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="analyza" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-semibold text-gray-800">Detailní analýza typů krytin</h2>
+                    <p class="text-gray-500">Prozkoumejte výhody a nevýhody jednotlivých řešení.</p>
+                </div>
+                <div id="analysis-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
+                </div>
+            </section>
+
+            <section id="faktory" class="content-section">
+                 <div class="text-center mb-8">
+                    <h2 class="text-2xl font-semibold text-gray-800">Klíčové faktory pro rozhodnutí</h2>
+                    <p class="text-gray-500">Důležité aspekty, které je třeba zvážit před finálním výběrem.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl card-shadow">
+                        <h3 class="text-xl font-semibold mb-3 flex items-center"><span class="text-2xl mr-3">🔊</span> Hlučnost a Kondenzace</h3>
+                        <p class="text-gray-600">Moderní střešní systémy efektivně řeší hluk z deště díky silné vrstvě tepelné a akustické izolace. Správně navržená odvětrávaná mezera a pojistná fólie spolehlivě zabraňují problémům s kondenzací.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl card-shadow">
+                        <h3 class="text-xl font-semibold mb-3 flex items-center"><span class="text-2xl mr-3">⛈️</span> Odolnost proti krupobití</h3>
+                        <p class="text-gray-600">Ocelový plech je odolnější proti promáčknutí, ale u velkých krup hrozí poškození nátěru. Hliník je měkčí (riziko drobných promáčklin), ale nekoroduje, takže funkčnost není ohrožena. Riziko je primárně estetické.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl card-shadow border-2 border-red-400">
+                        <h3 class="text-xl font-semibold mb-3 flex items-center"><span class="text-2xl mr-3">❄️</span> Protisněhová opatření</h3>
+                        <p class="text-gray-600 font-medium text-red-700">Naprosto nezbytné! Hladký povrch plechu způsobuje náhlé sjíždění sněhu, což je u bytového domu extrémně nebezpečné. Do rozpočtu je nutné zahrnout komplexní systém sněhových zábran.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="doporuceni" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-semibold text-gray-800">Expertní doporučení dle priorit</h2>
+                    <p class="text-gray-500">Tři scénáře pro usnadnění vašeho finálního rozhodnutí.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-green-500">
+                        <h3 class="text-xl font-semibold mb-3 text-green-700">Scénář A: Nejlepší poměr cena/výkon</h3>
+                        <p class="font-bold text-lg text-gray-800 mb-2">Velkoformátová imitace tašek (Ocel, PUR úprava)</p>
+                        <p class="text-gray-600">Nabízí ideální rovnováhu mezi náklady a dlouhodobou hodnotou. Rychlá montáž snižuje cenu práce. Klíčová je investice do kvalitní polyuretanové úpravy pro zajištění barevné stálosti a životnosti 40-50 let.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-blue-500">
+                        <h3 class="text-xl font-semibold mb-3 text-blue-700">Scénář B: Prémiové řešení</h3>
+                        <p class="font-bold text-lg text-gray-800 mb-2">Falcovaná krytina (Hliník)</p>
+                        <p class="text-gray-600">Investice na celou životnost budovy. Životnost přes 100 let, absolutní odolnost proti korozi a minimální údržba. Zvyšuje architektonickou hodnotu nemovitosti. Nejvyšší počáteční investice se v dlouhodobém horizontu vyplatí.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-yellow-500">
+                        <h3 class="text-xl font-semibold mb-3 text-yellow-700">Scénář C: Nejnižší možná cena</h3>
+                        <p class="font-bold text-lg text-gray-800 mb-2">Trapézový plech (Ocel, PUR úprava)</p>
+                        <p class="text-gray-600">Jednoznačně nejlevnější volba materiálu i montáže. S kvalitní povrchovou úpravou poskytne spolehlivou ochranu na desítky let. Vyžaduje však akceptaci moderního, až industriálního vzhledu.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 pt-6 border-t border-gray-200">
+            <p class="text-sm text-gray-500">Tato aplikace byla vygenerována pro podporu rozhodování SVJ na základě poskytnuté strategické analýzy. Data jsou orientační.</p>
+        </footer>
+    </div>
+
+    <script>
+        const appData = {
+            roofingTypes: [
+                {
+                    id: 'trapez',
+                    name: 'Trapézový plech',
+                    costs: { material: 300, substrate: 95, labor: 115 },
+                    lifespan: 45,
+                    maintenance: 1,
+                    description: 'Nejlevnější varianta, charakteristická svým lichoběžníkovým profilem. Původně průmyslový materiál, dnes stále častěji využívaný v moderní rezidenční architektuře pro svůj minimalistický vzhled.',
+                    pros: ['Jednoznačně nejnižší pořizovací cena', 'Velmi rychlá a jednoduchá montáž', 'Vysoká pevnost a nosnost', 'Vhodnost pro nízké sklony (od 5°)'],
+                    cons: ['Specifický "industriální" vzhled', 'Nižší vnímaná hodnota a prestiž', 'Esteticky vhodný spíše pro moderní stavby']
+                },
+                {
+                    id: 'velkoformat',
+                    name: 'Velkoformátová imitace tašek',
+                    costs: { material: 350, substrate: 95, labor: 125 },
+                    lifespan: 45,
+                    maintenance: 2,
+                    description: 'Nejpopulárnější volba pro obytné domy. Dlouhé pásy plechu nařezané na míru od okapu po hřeben. Kombinuje rychlost montáže s tradičním vzhledem střešních tašek.',
+                    pros: ['Nižší pořizovací cena na m²', 'Velmi rychlá a levná montáž (na jednoduchých střechách)', 'Minimum spojů na střešní ploše'],
+                    cons: ['Nevhodná pro členité střechy (vysoký odpad)', 'Vyšší minimální sklon (obvykle od 14°)', 'Náročnější manipulace s dlouhými pásy']
+                },
+                {
+                    id: 'maloformat',
+                    name: 'Maloformátová imitace tašek',
+                    costs: { material: 400, substrate: 95, labor: 200 },
+                    lifespan: 45,
+                    maintenance: 2,
+                    description: 'Dodává se v menších, snadno manipulovatelných modulech. Tento systém je ideální pro složité a členité střechy, kde minimalizuje materiálový odpad.',
+                    pros: ['Ideální pro členité střechy (minimální odpad)', 'Esteticky propracovanější vzhled', 'Možnost pokládky na nižší sklony (od 10°)', 'Snadná doprava a manipulace'],
+                    cons: ['Vyšší pořizovací cena materiálu', 'Pomalejší a dražší montáž', 'Více spojů na střešní ploše']
+                },
+                {
+                    id: 'falcovaná_ocel',
+                    name: 'Falcovaná krytina (Ocel PUR)',
+                    costs: { material: 400, substrate: 200, labor: 325 },
+                    lifespan: 50,
+                    maintenance: 1,
+                    description: 'Tradiční klempířská technika spojování plechových pásů dvojitou drážkou. Nabízí maximální vodotěsnost a čistý, minimalistický vzhled bez viditelných šroubů.',
+                    pros: ['Maximální vodotěsnost a odolnost', 'Prémiový a nadčasový vzhled', 'Dlouhá životnost', 'Vhodnost pro velmi nízké sklony (od 3°)'],
+                    cons: ['Nejvyšší počáteční investice', 'Vyžaduje vysoce kvalifikovanou montáž', 'Delší doba realizace', 'Nutnost celoplošného bednění']
+                },
+                {
+                    id: 'falcovaná_hlinik',
+                    name: 'Falcovaná krytina (Hliník)',
+                    costs: { material: 475, substrate: 200, labor: 325 },
+                    lifespan: 100,
+                    maintenance: 1,
+                    description: 'Prémiová verze falcované střechy. Hliník je přirozeně odolný vůči korozi, extrémně lehký a má životnost přesahující 100 let. Představuje investici na celou životnost budovy.',
+                    pros: ['Extrémně dlouhá životnost (>100 let)', 'Absolutní odolnost proti korozi', 'Velmi nízká hmotnost (cca 2.5 kg/m²)', 'Minimální údržba'],
+                    cons: ['Nejvyšší pořizovací cena materiálu', 'Vyšší náchylnost k promáčknutí (estetická vada)', 'Vyžaduje specializovanou montáž']
+                }
+            ]
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const navButtons = document.querySelectorAll('.nav-button');
+            const contentSections = document.querySelectorAll('.content-section');
+            const analysisCardsContainer = document.getElementById('analysis-cards');
+
+            function switchTab(targetId) {
+                navButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.target === targetId);
+                });
+                contentSections.forEach(section => {
+                    section.classList.toggle('active', section.id === targetId);
+                });
+            }
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    switchTab(button.dataset.target);
+                });
+            });
+
+            function createAnalysisCards() {
+                let cardsHtml = '';
+                appData.roofingTypes.forEach(type => {
+                    cardsHtml += `
+                        <div class="bg-white p-6 rounded-2xl card-shadow flex flex-col">
+                            <h3 class="text-xl font-semibold mb-3 text-gray-800">${type.name}</h3>
+                            <p class="text-gray-600 mb-4 flex-grow">${type.description}</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <h4 class="font-semibold text-green-600 mb-2">Výhody</h4>
+                                    <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                        ${type.pros.map(pro => `<li>${pro}</li>`).join('')}
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-red-600 mb-2">Nevýhody</h4>
+                                    <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                        ${type.cons.map(con => `<li>${con}</li>`).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                analysisCardsContainer.innerHTML = cardsHtml;
+            }
+            
+            const labels = appData.roofingTypes.map(d => d.name);
+            const materialCosts = appData.roofingTypes.map(d => d.costs.material);
+            const substrateCosts = appData.roofingTypes.map(d => d.costs.substrate);
+            const laborCosts = appData.roofingTypes.map(d => d.costs.labor);
+            const lifespans = appData.roofingTypes.map(d => d.lifespan);
+            const maintenanceLevels = appData.roofingTypes.map(d => d.maintenance);
+
+            const costCtx = document.getElementById('costChart').getContext('2d');
+            const costChart = new Chart(costCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Materiál',
+                            data: materialCosts,
+                            backgroundColor: '#60a5fa',
+                        },
+                        {
+                            label: 'Podklad',
+                            data: substrateCosts,
+                            backgroundColor: '#93c5fd',
+                        },
+                        {
+                            label: 'Práce',
+                            data: laborCosts,
+                            backgroundColor: '#bfdbfe',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                footer: function(tooltipItems) {
+                                    let sum = 0;
+                                    tooltipItems.forEach(function(tooltipItem) {
+                                        sum += tooltipItem.dataset.data[tooltipItem.dataIndex];
+                                    });
+                                    return 'Celkem: ' + sum.toFixed(0) + ' Kč/m²';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true },
+                        y: { 
+                            stacked: true,
+                            title: {
+                                display: true,
+                                text: 'Cena (Kč/m²)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            const lifespanCtx = document.getElementById('lifespanChart').getContext('2d');
+            const lifespanChart = new Chart(lifespanCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Životnost (roky)',
+                        data: lifespans,
+                        backgroundColor: (context) => {
+                            const value = context.raw;
+                            if (value >= 100) return '#3b82f6';
+                            if (value >= 50) return '#60a5fa';
+                            return '#93c5fd';
+                        },
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        label += context.parsed.x + ' let';
+                                    }
+                                    return label;
+                                },
+                                afterLabel: function(context) {
+                                    const maintenance = maintenanceLevels[context.dataIndex];
+                                    return `Údržba: ${'⭐'.repeat(maintenance)} (${maintenance === 1 ? 'Nízká' : 'Standardní'})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Životnost (roky)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            createAnalysisCards();
+        });
+    </script>
+</body>
+</html>
